@@ -1,0 +1,31 @@
+
+# Node.js
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Java / Maven
+target/
+*.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+.aws/
+
+# Logs
+*.log
+logs/
+
+# Local databases
+*.db
+*.mv.db
+*.lock.db
+
+# IDE files
+.idea/
+.vscode/

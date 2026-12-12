@@ -1,0 +1,16 @@
+{$DOMAIN} {
+	encode gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Strict-Transport-Security "max-age=31536000"
+	}
+
+	@backend path /api/* /ws /ws/* /actuator/health
+	reverse_proxy @backend backend:8080
+
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}

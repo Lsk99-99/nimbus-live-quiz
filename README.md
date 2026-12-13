@@ -1,5 +1,9 @@
 # NIMBUS Live Quiz
 
+Admin Login: http://3.27.48.55/admin/login
+Email: admin@nimbus.com
+Password: nimbus@2026
+
 Real-time multiplayer quiz for NIMBUS BUILDATHON 2.0 (AWS Student Builder Group, RGUKT Ongole).
 React + TypeScript + Vite + Tailwind | Java 21 + Spring Boot (Security, WebSocket/STOMP) | PostgreSQL | AWS S3 + EC2.
 

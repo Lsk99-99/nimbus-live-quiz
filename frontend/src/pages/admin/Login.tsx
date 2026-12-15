@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { adminApi, adminToken } from '../../lib/api'
-import { Button, Card, ErrorBox } from '../../components/ui'
+import { BackgroundShapes, Button, Card, ErrorBox, LogoMark } from '../../components/ui'
 
 export default function Login() {
   const nav = useNavigate()
@@ -23,8 +23,11 @@ export default function Login() {
   }
 
   return (
+    <>
+    <BackgroundShapes />
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
-      <h1 className="mb-1 text-center text-4xl font-black tracking-tight">NIMBUS <span className="text-brand2">Live Quiz</span></h1>
+      <div className="pop mb-3 flex justify-center"><LogoMark size={60} /></div>
+      <h1 className="mb-1 text-center text-4xl font-black tracking-tight">NIMBUS <span className="grad-text">Live Quiz</span></h1>
       <p className="mb-6 text-center text-slate-400">Admin console</p>
       <Card>
         <form onSubmit={submit} className="space-y-4">
@@ -43,5 +46,6 @@ export default function Login() {
         </form>
       </Card>
     </main>
+    </>
   )
 }

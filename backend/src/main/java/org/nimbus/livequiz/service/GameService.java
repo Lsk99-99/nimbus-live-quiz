@@ -47,6 +47,9 @@ public class GameService {
         return s;
     }
 
+    /** Cinematic "Get ready" intro: the first question's clock starts this long after the host clicks Start. */
+    public static final long INTRO_MS = 5000;
+
     @Transactional
     public Advance start(long adminId, long sessionId) {
         QuizSession s = lockOwned(sessionId, adminId);
@@ -54,7 +57,7 @@ public class GameService {
         if (players.countBySessionId(sessionId) == 0) throw GameException.conflict("NO_PLAYERS", "No players have joined yet");
         long total = questions.countByQuizId(s.getQuizId());
         if (total == 0) throw GameException.conflict("NO_QUESTIONS", "Quiz has no questions");
-        return begin(s, 0, (int) total, Kind.STARTED);
+        return begin(s, 0, (int) total, Kind.STARTED, INTRO_MS);
     }
 
     @Transactional
@@ -69,13 +72,13 @@ public class GameService {
             sessions.save(s);
             return new Advance(Kind.FINISHED, s.getId(), s.getJoinCode(), s.getTimerSeconds(), (int) total, null, 0, 0);
         }
-        return begin(s, nextPos, (int) total, Kind.NEXT);
+        return begin(s, nextPos, (int) total, Kind.NEXT, 0);
     }
 
-    private Advance begin(QuizSession s, int position, int total, Kind kind) {
+    private Advance begin(QuizSession s, int position, int total, Kind kind, long delayMs) {
         Question q = questions.findByQuizIdAndPosition(s.getQuizId(), position)
                 .orElseThrow(() -> GameException.conflict("NO_QUESTIONS", "Question missing"));
-        Instant start = clock.now();
+        Instant start = clock.now().plusMillis(delayMs);
         Instant deadline = start.plusSeconds(s.getTimerSeconds());
         s.setStatus(SessionStatus.QUESTION_ACTIVE);
         s.setCurrentPosition(position);
@@ -123,6 +126,7 @@ public class GameService {
         if (q.getId() != questionId) throw GameException.conflict("WRONG_QUESTION", "That question is no longer active");
         if (optionIndex < 0 || optionIndex > 3) throw GameException.bad("BAD_OPTION", "Invalid option");
         Instant now = clock.now();
+        if (now.isBefore(s.getQuestionStartedAt())) throw GameException.conflict("NOT_STARTED", "Get ready - the question has not started yet");
         if (now.isAfter(s.getQuestionDeadline())) throw GameException.conflict("QUESTION_CLOSED", "Time is up");
         if (answers.existsByPlayerIdAndQuestionId(playerId, questionId))
             throw GameException.conflict("ALREADY_ANSWERED", "You already answered this question");

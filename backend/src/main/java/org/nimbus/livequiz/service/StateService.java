@@ -6,6 +6,7 @@ import org.nimbus.livequiz.game.QuestionView;
 import org.nimbus.livequiz.game.Ranking;
 import org.nimbus.livequiz.repo.*;
 import org.nimbus.livequiz.ws.Presence;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -108,5 +109,24 @@ public class StateService {
         }
         if (s.getStatus() != SessionStatus.LOBBY) m.put("top", GameFacade.top(leaderboard.board(s), 1000));
         return m;
+    }
+
+    /** Finished games for this admin (newest first) with their top three, for the winners history page. */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> history(long adminId) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (QuizSession s : sessions.findFinishedByAdmin(adminId, SessionStatus.FINISHED, PageRequest.of(0, 30))) {
+            String title = quizzes.findById(s.getQuizId()).map(Quiz::getTitle).orElse("");
+            List<Ranking.Row> board = leaderboard.board(s);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", s.getId());
+            m.put("title", title);
+            m.put("joinCode", s.getJoinCode());
+            m.put("at", s.getCreatedAt() == null ? 0L : s.getCreatedAt().toEpochMilli());
+            m.put("playerCount", board.size());
+            m.put("top", GameFacade.top(board, 3));
+            out.add(m);
+        }
+        return out;
     }
 }

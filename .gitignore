@@ -1,8 +1,6 @@
-
 # Node.js
 node_modules/
 dist/
-*.tsbuildinfo
 
 # Java / Maven
 target/
@@ -29,3 +27,6 @@ logs/
 # IDE files
 .idea/
 .vscode/
+
+# TypeScript build metadata
+*.tsbuildinfo

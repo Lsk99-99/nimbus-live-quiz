@@ -46,3 +46,12 @@ export interface AdminState {
 export interface QuizSummary { id: number; title: string; timerSeconds: number; questionCount: number; locked: boolean }
 export interface PreviewQuestion { id: string; position: number; text: string; options: string[]; correctIndex: number }
 export interface BankReport { ok: boolean; count: number; errors: string[] }
+
+export interface HistoryItem {
+  id: number
+  title: string
+  joinCode: string
+  at: number
+  playerCount: number
+  top: { rank: number; name: string; score: number }[]
+}

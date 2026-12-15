@@ -13,13 +13,129 @@
 html, body, #root { min-height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(1200px 600px at 50% -10%, #1b2a6b 0%, var(--color-ink) 60%);
   background-color: var(--color-ink);
+  background-image:
+    radial-gradient(900px 500px at 15% -10%, rgba(124, 92, 255, .30), transparent 60%),
+    radial-gradient(800px 500px at 100% 110%, rgba(34, 211, 238, .22), transparent 60%);
+  background-attachment: fixed;
   color: #eef1ff;
   font-family: var(--font-display);
   -webkit-tap-highlight-color: transparent;
+  overflow-x: hidden;
 }
 button { touch-action: manipulation; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
-@keyframes pop { from { transform: scale(.96); opacity: 0 } to { transform: scale(1); opacity: 1 } }
-.pop { animation: pop .18s ease-out; }
+
+/* Floating background shapes: transform-only animation, cheap on phones. */
+.bg-shapes { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.bg-shapes i {
+  position: absolute; display: block; border-radius: 28%;
+  background: linear-gradient(135deg, rgba(124, 92, 255, .22), rgba(34, 211, 238, .12));
+  border: 1px solid rgba(255, 255, 255, .06);
+  animation: floaty 14s ease-in-out infinite;
+}
+.bg-shapes i:nth-child(1) { width: 90px; height: 90px; left: 6%; top: 14%; }
+.bg-shapes i:nth-child(2) { width: 54px; height: 54px; right: 10%; top: 24%; animation-delay: -4s; border-radius: 50%; }
+.bg-shapes i:nth-child(3) { width: 120px; height: 120px; left: 70%; bottom: 10%; animation-delay: -8s; }
+.bg-shapes i:nth-child(4) { width: 40px; height: 40px; left: 18%; bottom: 16%; animation-delay: -2s; border-radius: 50%; }
+#root { position: relative; z-index: 1; }
+
+.glass {
+  background: linear-gradient(180deg, rgba(30, 40, 80, .78), rgba(20, 27, 51, .84));
+  border: 1px solid rgba(124, 92, 255, .28);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .07);
+  backdrop-filter: blur(8px);
+}
+.grad-text {
+  background: linear-gradient(90deg, #b8a6ff, #22d3ee);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.btn-glow { box-shadow: 0 6px 20px rgba(124, 92, 255, .38); }
+.btn-glow:hover { box-shadow: 0 8px 26px rgba(124, 92, 255, .55); transform: translateY(-1px); }
+.btn-glow:active { transform: translateY(1px) scale(.99); }
+
+@keyframes pop { from { transform: scale(.85); opacity: 0 } 60% { transform: scale(1.04) } to { transform: scale(1); opacity: 1 } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes fadeOut { to { opacity: 0; visibility: hidden } }
+@keyframes floaty { 0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) } 50% { transform: translate3d(0, -26px, 0) rotate(12deg) } }
+@keyframes ringPulse { 0% { transform: scale(.9); opacity: .7 } 100% { transform: scale(1.9); opacity: 0 } }
+@keyframes shine { from { transform: translateX(-120%) } to { transform: translateX(220%) } }
+@keyframes fall { to { transform: translate3d(var(--dx), 108vh, 0) rotate(var(--rot)); opacity: .95 } }
+@keyframes slideIn { from { transform: translateX(-14px) scale(.9); opacity: 0 } to { transform: translateX(0) scale(1); opacity: 1 } }
+@keyframes shake { 0%, 100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+
+.pop { animation: pop .35s ease-out both; }
+.rise { animation: rise .45s ease-out both; animation-delay: calc(var(--i, 0) * 55ms); }
+.shake { animation: shake .35s ease-in-out; }
+.chip-in { animation: slideIn .35s ease-out both; }
+
+/* Full-screen welcome shown right after a player joins */
+.splash {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; text-align: center; padding: 24px;
+  background:
+    radial-gradient(700px 500px at 50% 35%, rgba(124, 92, 255, .55), transparent 65%),
+    radial-gradient(600px 400px at 50% 100%, rgba(34, 211, 238, .35), transparent 60%),
+    #0b1020;
+  animation: fadeIn .25s both;
+}
+.splash.out { animation: fadeOut .45s ease-in forwards; }
+.avatar-hero { position: relative; display: grid; place-items: center; }
+.avatar-hero::before, .avatar-hero::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid rgba(34, 211, 238, .7); animation: ringPulse 1.6s ease-out infinite;
+}
+.avatar-hero::after { animation-delay: .8s; }
+.shine-bar { position: relative; overflow: hidden; }
+.shine-bar::after {
+  content: ""; position: absolute; inset: 0; width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+  animation: shine 1.8s linear infinite;
+}
+
+.confetti { position: fixed; inset: 0; z-index: 55; pointer-events: none; overflow: hidden; }
+.confetti span {
+  position: absolute; top: -16px; width: 9px; height: 15px; border-radius: 2px; opacity: 0;
+  animation: fall var(--d) linear var(--delay) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .confetti { display: none; }
+}
+
+/* "Get ready" intro (start of game) */
+@keyframes grFade { from { opacity: 0 } to { opacity: 1 } }
+@keyframes grSky { 0% { filter: brightness(.15) saturate(.6) } 55% { filter: brightness(.8) saturate(1) } 100% { filter: brightness(1) saturate(1.15) } }
+@keyframes grSun { from { transform: translate(-50%, 90px) scale(.8); opacity: 0 } to { transform: translate(-50%, 0) scale(1); opacity: .95 } }
+@keyframes grHill { from { transform: translateY(40%) } to { transform: translateY(0) } }
+@keyframes grBalloon { from { transform: translate(0, 110vh) rotate(-3deg) } 50% { transform: translate(14px, 50vh) rotate(3deg) } to { transform: translate(-10px, -30vh) rotate(-2deg) } }
+@keyframes grBird { from { transform: translateX(-30px); opacity: 0 } 15% { opacity: .8 } to { transform: translateX(110vw); opacity: 0 } }
+@keyframes grStep { 0% { opacity: 0; transform: translateY(18px) scale(.94); filter: blur(6px) } 25%, 80% { opacity: 1; transform: none; filter: none } 100% { opacity: 0; transform: translateY(-14px) scale(1.03); filter: blur(4px) } }
+@keyframes grNum { 0% { opacity: 0; transform: scale(1.7) } 30% { opacity: 1; transform: scale(1) } 80% { opacity: 1 } 100% { opacity: 0; transform: scale(.8) } }
+@keyframes grGo { 0% { opacity: 0; transform: scale(.6) } 40% { opacity: 1; transform: scale(1.12) } 100% { opacity: 1; transform: scale(1) } }
+
+.gr { position: fixed; inset: 0; z-index: 70; overflow: hidden; background: #05060d; animation: grFade .5s ease-out both; }
+.gr.out { animation: fadeOut .45s ease-in forwards; }
+.gr-sky { position: absolute; inset: 0; background: linear-gradient(180deg, #2a1b5e 0%, #8a3fa8 38%, #f0668c 68%, #ffb26b 100%); animation: grSky 4.5s ease-out both; }
+.gr-sun { position: absolute; left: 50%; bottom: 24%; width: 220px; height: 220px; border-radius: 50%; transform: translateX(-50%);
+  background: radial-gradient(circle, #fff4c2 0 28%, rgba(255, 190, 110, .75) 42%, transparent 70%); animation: grSun 3.4s ease-out .4s both; }
+.gr-hill { position: absolute; left: -10%; right: -10%; bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; animation: grHill 2.4s cubic-bezier(.2, .8, .2, 1) both; }
+.gr-h3 { height: 34%; background: #6b2c7d; animation-delay: .2s; }
+.gr-h2 { height: 25%; background: #3d1a57; left: 15%; right: -30%; animation-delay: .5s; }
+.gr-h1 { height: 15%; background: #1b0d2e; left: -30%; right: 10%; animation-delay: .8s; }
+.gr-balloon { position: absolute; left: 62%; top: 0; width: 46px; height: 58px; border-radius: 50% 50% 46% 46%;
+  background: linear-gradient(90deg, #ff7a59 0 33%, #ffd166 33% 66%, #ff7a59 66%); box-shadow: 0 0 30px rgba(255, 180, 100, .5);
+  animation: grBalloon 7s ease-in-out .6s both; }
+.gr-balloon::after { content: ""; position: absolute; left: 50%; top: 100%; width: 14px; height: 10px; margin-left: -7px; background: #3d1a57; border-radius: 2px; }
+.gr-bird { position: absolute; left: 0; width: 18px; height: 8px; border-top: 2px solid #1b0d2e; border-radius: 50% 50% 0 0; animation: grBird 6s linear infinite; }
+.gr-content { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: #fff; text-shadow: 0 4px 30px rgba(0, 0, 0, .35); }
+.gr-step { animation: grStep 1s ease-in-out both; }
+.gr-small { font-size: .8rem; letter-spacing: .35em; text-transform: uppercase; opacity: .85; margin-bottom: .6rem; }
+.gr-big { font-size: clamp(3rem, 15vw, 5.5rem); font-weight: 900; letter-spacing: .02em; line-height: 1; }
+.gr-name { font-size: clamp(2.4rem, 12vw, 4.5rem); font-weight: 900; line-height: 1.05; word-break: break-word; max-width: 90vw; }
+.gr-num { font-size: clamp(7rem, 40vw, 12rem); font-weight: 900; line-height: 1; animation: grNum 1s ease-out both; }
+.gr-go { animation: grGo .45s ease-out both; color: #fff4c2; }
+@media (prefers-reduced-motion: reduce) {
+  .gr-balloon, .gr-bird, .gr-sun, .gr-hill { animation: none; }
+  .gr-step, .gr-num { animation-duration: .01s; }
+}

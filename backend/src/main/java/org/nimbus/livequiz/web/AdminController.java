@@ -72,6 +72,11 @@ public class AdminController {
         return quizzes.sessionsOf(a.id(), id);
     }
 
+    @GetMapping("/history")
+    public List<Map<String, Object>> history(@AuthenticationPrincipal AdminPrincipal a) {
+        return state.history(a.id());
+    }
+
     @GetMapping("/sessions/{id}")
     public Map<String, Object> session(@AuthenticationPrincipal AdminPrincipal a, @PathVariable long id) {
         return state.forAdmin(a.id(), id);

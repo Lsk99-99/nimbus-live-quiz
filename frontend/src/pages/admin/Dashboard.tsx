@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { adminApi, adminToken } from '../../lib/api'
 import type { QuizSummary } from '../../lib/types'
-import { Button, Card, Empty, ErrorBox, Spinner } from '../../components/ui'
+import { BackgroundShapes, Button, Card, Empty, ErrorBox, Spinner } from '../../components/ui'
 
 export default function Dashboard() {
   const nav = useNavigate()
@@ -35,10 +35,15 @@ export default function Dashboard() {
   }
 
   return (
+    <>
+    <BackgroundShapes />
     <main className="mx-auto max-w-4xl px-4 py-8">
       <header className="mb-8 flex items-center justify-between">
-        <h1 className="text-3xl font-black">NIMBUS <span className="text-brand2">Admin</span></h1>
-        <Button tone="ghost" onClick={() => { adminToken.clear(); nav('/admin/login') }}>Sign out</Button>
+        <h1 className="text-3xl font-black">NIMBUS <span className="grad-text">Admin</span></h1>
+        <div className="flex gap-2">
+          <Link to="/admin/history" className="rounded-2xl border border-line bg-panel2/80 px-4 py-2.5 font-bold hover:bg-line">🏆 Winners</Link>
+          <Button tone="ghost" onClick={() => { adminToken.clear(); nav('/admin/login') }}>Sign out</Button>
+        </div>
       </header>
 
       <Card className="mb-8">
@@ -74,5 +79,6 @@ export default function Dashboard() {
         ))}
       </ul>
     </main>
+    </>
   )
 }

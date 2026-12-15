@@ -71,13 +71,14 @@ await Promise.all(players.map(async (p) => {
       if (startedAt) startLat.push(Date.now() - startedAt)
       p.q = e.question
       // answer at a random moment in the first second; pick a random option
+      const wait = Math.max(0, Number(e.startedAtMs) - Number(e.serverNowMs)) // first question starts after the intro
       setTimeout(async () => {
         p.choice = randomInt(0, 4)
         const s = Date.now()
         const r = await api('/api/play/answer', { method: 'POST', headers: { 'X-Player-Token': p.token }, body: { questionId: p.q.id, optionIndex: p.choice } })
         p.submitLat = (p.submitLat ?? []).concat(Date.now() - s)
         if (r.status !== 200) p.errors = (p.errors ?? []).concat(r.status + ':' + r.text)
-      }, randomInt(50, 1000))
+      }, wait + randomInt(50, 1000))
     }
     if (e.type === 'PLAYER_RESULT') { p.points += e.points; p.lastTotal = e.totalScore }
     if (e.type === 'PLAYER_FINAL') p.sawFinal = e

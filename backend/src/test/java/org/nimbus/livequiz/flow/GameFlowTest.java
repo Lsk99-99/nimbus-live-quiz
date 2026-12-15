@@ -144,6 +144,7 @@ class GameFlowTest {
 
         // --- question 1: the player payload must never contain the answer
         assertEquals(HttpStatus.OK, call(HttpMethod.POST, "/api/admin/sessions/" + sid + "/start", null, admin).getStatusCode());
+        Thread.sleep(org.nimbus.livequiz.service.GameService.INTRO_MS + 300); // "Get ready" intro: the clock starts after it
         ResponseEntity<String> raw = call(HttpMethod.GET, "/api/play/state", null, Map.of("X-Player-Token", tAsha));
         assertFalse(raw.getBody().contains("correctIndex"), "correct answer leaked while question active");
         JsonNode st = json(raw);
@@ -198,6 +199,11 @@ class GameFlowTest {
         assertEquals("FINISHED", fin.get("phase").asText());
         assertEquals(3, fin.get("me").get("totalPlayers").asInt());
         assertEquals(HttpStatus.CONFLICT, call(HttpMethod.POST, "/api/join", Map.of("code", code, "name", "Late"), Map.of()).getStatusCode());
+        JsonNode hist = json(call(HttpMethod.GET, "/api/admin/history", null, admin));
+        assertTrue(hist.size() >= 1);
+        assertEquals(sid, hist.get(0).get("id").asLong());
+        assertEquals(3, hist.get(0).get("playerCount").asInt());
+        assertEquals(3, hist.get(0).get("top").size());
         pool.shutdownNow();
     }
 }

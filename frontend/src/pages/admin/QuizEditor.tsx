@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { adminApi, uploadBank } from '../../lib/api'
 import type { BankReport, PreviewQuestion, QuizSummary } from '../../lib/types'
-import { Button, Card, Empty, ErrorBox, Spinner } from '../../components/ui'
+import { BackgroundShapes, Button, Card, Empty, ErrorBox, Spinner } from '../../components/ui'
 
 interface SessionRow { id: number; joinCode: string; status: string; timerSeconds: number }
 
@@ -52,6 +52,8 @@ export default function QuizEditor() {
 
   if (!quiz && !error) return <Spinner />
   return (
+    <>
+    <BackgroundShapes />
     <main className="mx-auto max-w-4xl px-4 py-8">
       <Link to="/admin" className="text-brand2">← All quizzes</Link>
       <h1 className="mb-6 mt-2 text-3xl font-black">{quiz?.title}</h1>
@@ -121,5 +123,6 @@ export default function QuizEditor() {
         )}
       </Card>
     </main>
+    </>
   )
 }

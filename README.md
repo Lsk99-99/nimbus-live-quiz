@@ -47,3 +47,8 @@ REST: `POST /api/admin/login`, `GET|POST /api/admin/quizzes`, `POST /api/admin/q
 STOMP (`/ws`): topics `/topic/session/{code}` (public), `/topic/session/{code}/admin`, `/user/queue/events`.
 Events: PLAYER_JOINED, PLAYER_DISCONNECTED, GAME_STARTED, QUESTION_STARTED, TIMER_UPDATED (sent on reconnect only),
 ANSWER_SUBMITTED (admin), QUESTION_COMPLETED, LEADERBOARD_UPDATED, NEXT_QUESTION, GAME_FINISHED, plus per-player PLAYER_RESULT / PLAYER_FINAL.
+
+## Winners history and player record
+- **Players** have no accounts, so each phone keeps its own record (games, wins, best rank) in the browser. It shows on the join page and the final screen, and it resets if the player clears browser data or switches device.
+- **Admins** get `/admin/history` (button "Winners" on the dashboard): finished games with their top three, plus a hall of fame counted by display name. It is computed from the existing answer data, so no extra tables or migrations are needed. Endpoint: `GET /api/admin/history`.
+- **Welcome animation:** a full-screen intro plays once right after a player joins (tap to skip). It does not replay on reload.

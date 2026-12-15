@@ -1,3 +1,4 @@
+import { useFirstQuestionSound, useLeaderboardSound } from '../../lib/sound'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
@@ -5,7 +6,7 @@ import { adminApi, adminToken } from '../../lib/api'
 import type { AdminState } from '../../lib/types'
 import { useGameSocket, type GameEvent } from '../../lib/socket'
 import { useCountdown } from '../../lib/time'
-import { Button, Card, ConnectionDot, Empty, ErrorBox, Leaderboard, OPTION_STYLES, Spinner, TimerBar } from '../../components/ui'
+import { Avatar, BackgroundShapes, Button, Card, ConnectionDot, Confetti, Empty, ErrorBox, Leaderboard, OPTION_STYLES, Spinner, TimerBar } from '../../components/ui'
 
 export default function GameControl() {
   const { id } = useParams()
@@ -44,7 +45,10 @@ export default function GameControl() {
     },
   })
 
-  const remaining = useCountdown(s?.status === 'QUESTION_ACTIVE' ? s.deadlineMs : undefined, offset)
+  const sound = useLeaderboardSound(s?.status === 'QUESTION_COMPLETED')
+  useFirstQuestionSound(s?.status === 'QUESTION_ACTIVE' && s.position === 0 ? s.startedAtMs : undefined, offset)
+  const remainingRaw = useCountdown(s?.status === 'QUESTION_ACTIVE' ? s.deadlineMs : undefined, offset)
+  const remaining = s ? Math.min(remainingRaw, s.timerSeconds * 1000) : remainingRaw
 
   async function act(action: 'start' | 'next' | 'finish') {
     if (action === 'finish' && !confirm('End the game now for everyone?')) return
@@ -63,13 +67,18 @@ export default function GameControl() {
   }
 
   return (
+    <>
+    <BackgroundShapes />
     <main className="mx-auto max-w-6xl px-4 py-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to="/admin" className="text-sm text-brand2">← Dashboard</Link>
           <h1 className="text-3xl font-black">{s.title}</h1>
         </div>
-        <ConnectionDot connected={connected} />
+        <span className="flex items-center gap-3">
+          <button onClick={sound.toggle} aria-label={sound.muted ? 'Unmute sound' : 'Mute sound'} className="text-xl">{sound.muted ? '🔇' : '🔊'}</button>
+          <ConnectionDot connected={connected} />
+        </span>
       </header>
       {error && <div className="mb-4"><ErrorBox message={error} /></div>}
 
@@ -135,7 +144,8 @@ export default function GameControl() {
 
       {s.status === 'FINISHED' && (
         <div>
-          <h2 className="mb-1 text-center text-4xl font-black">🏆 Final results</h2>
+          <Confetti count={80} />
+          <h2 className="pop mb-1 text-center text-4xl font-black">🏆 <span className="grad-text">Final results</span></h2>
           <p className="mb-6 text-center text-slate-400">Ranked by score, then by total answer time</p>
           <div className="mx-auto mb-6 grid max-w-2xl grid-cols-3 items-end gap-3 text-center">
             {[1, 0, 2].map((idx) => {
@@ -143,10 +153,11 @@ export default function GameControl() {
               if (!r) return <div key={idx} />
               const h = idx === 0 ? 'h-40' : idx === 1 ? 'h-32' : 'h-24'
               return (
-                <div key={idx}>
+                <div key={idx} className="rise" style={{ ['--i' as string]: idx === 0 ? 3 : idx === 1 ? 1 : 2 }}>
+                  <div className="mb-1 flex justify-center"><Avatar name={r.name} size={idx === 0 ? 56 : 44} /></div>
                   <p className="truncate font-bold">{r.name}</p>
                   <p className="text-sm text-slate-300">{r.score} pts</p>
-                  <div className={`mt-2 flex ${h} items-start justify-center rounded-t-xl bg-brand pt-3 text-3xl font-black`}>{r.rank}</div>
+                  <div className={`mt-2 flex ${h} items-start justify-center rounded-t-2xl bg-gradient-to-b from-brand to-[#3b2fa0] pt-3 text-3xl font-black`}>{r.rank}</div>
                 </div>
               )
             })}
@@ -155,5 +166,6 @@ export default function GameControl() {
         </div>
       )}
     </main>
+    </>
   )
 }

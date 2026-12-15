@@ -23,6 +23,8 @@ public class QuizSession {
     private Instant questionDeadline;
     @Column(name = "timer_seconds", nullable = false)
     private int timerSeconds = 60;
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private Instant createdAt;
 
     protected QuizSession() {}
     public QuizSession(Long quizId, String joinCode, int timerSeconds) {
@@ -30,6 +32,7 @@ public class QuizSession {
         this.quizId = quizId; this.joinCode = joinCode; this.timerSeconds = timerSeconds;
     }
     public int getTimerSeconds() { return timerSeconds; }
+    public Instant getCreatedAt() { return createdAt; }
     public Long getId() { return id; }
     public Long getQuizId() { return quizId; }
     public String getJoinCode() { return joinCode; }

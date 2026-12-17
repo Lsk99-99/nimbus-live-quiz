@@ -1,32 +1,8 @@
-# Node.js
 node_modules/
 dist/
-
-# Java / Maven
 target/
-*.class
-
-# Environment variables and secrets
+*.tsbuildinfo
+*.log
 .env
 .env.*
 !.env.example
-*.pem
-*.key
-secrets/
-.aws/
-
-# Logs
-*.log
-logs/
-
-# Local databases
-*.db
-*.mv.db
-*.lock.db
-
-# IDE files
-.idea/
-.vscode/
-
-# TypeScript build metadata
-*.tsbuildinfo

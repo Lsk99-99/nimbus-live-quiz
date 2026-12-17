@@ -9,7 +9,7 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'primary' | 'ghost' | 'danger' | 'good'; big?: boolean }
 export function Button({ tone = 'primary', big, className = '', ...p }: BtnProps) {
   const tones = {
-    primary: 'bg-gradient-to-r from-brand to-[#5b8cff] text-white btn-glow',
+    primary: 'bg-gradient-to-r from-brand to-[#ff7a45] text-white btn-glow',
     good: 'bg-gradient-to-r from-emerald-400 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25',
     danger: 'bg-rose-600 text-white hover:bg-rose-500',
     ghost: 'bg-panel2/80 text-slate-100 hover:bg-line border border-line',
@@ -86,7 +86,7 @@ export function LogoMark({ size = 56 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       <defs>
         <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#7c5cff" /><stop offset="1" stopColor="#22d3ee" />
+          <stop offset="0" stopColor="#ff3d8b" /><stop offset="1" stopColor="#ffc933" />
         </linearGradient>
       </defs>
       <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#lg)" />
@@ -101,7 +101,7 @@ export function BackgroundShapes() {
 
 /* ---------- celebration ---------- */
 
-const COLORS = ['#7c5cff', '#22d3ee', '#fbbf24', '#34d399', '#f472b6', '#60a5fa']
+const COLORS = ['#ff3d8b', '#ffc933', '#fbbf24', '#34d399', '#f472b6', '#60a5fa']
 
 /** CSS-only confetti. Pieces are generated once per mount; the container is purely decorative. */
 export function Confetti({ count = 44 }: { count?: number }) {
@@ -156,7 +156,7 @@ export function Leaderboard({ rows, highlightId, showTime }: { rows: BoardRow[];
           key={r.playerId}
           style={{ ['--i' as string]: i }}
           className={`rise flex items-center gap-3 rounded-2xl border px-3 py-2.5 ${
-            r.playerId === highlightId ? 'border-brand2 bg-brand2/10 shadow-[0_0_18px_rgba(34,211,238,.25)]' : 'border-line bg-panel2/60'
+            r.playerId === highlightId ? 'border-brand2 bg-brand2/10 shadow-[0_0_18px_rgba(255,201,51,.28)]' : 'border-line bg-panel2/60'
           }`}
         >
           <span className="w-9 text-center text-xl font-black text-brand2">{r.rank <= 3 ? MEDALS[r.rank - 1] : r.rank}</span>
@@ -192,9 +192,9 @@ export function TimerRing({ remainingMs, totalMs, size = 84 }: { remainingMs: nu
   return (
     <div role="timer" aria-label={`${Math.ceil(remainingMs / 1000)} seconds left`} className={`relative shrink-0 ${low ? 'shake' : ''}`} style={{ width: size, height: size }}>
       <svg viewBox="0 0 90 90" width={size} height={size} className="-rotate-90">
-        <circle cx="45" cy="45" r={r} fill="none" stroke="#1c2547" strokeWidth="8" />
+        <circle cx="45" cy="45" r={r} fill="none" stroke="#251a4a" strokeWidth="8" />
         <circle cx="45" cy="45" r={r} fill="none" strokeWidth="8" strokeLinecap="round"
-          stroke={low ? '#f43f5e' : '#22d3ee'} strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
+          stroke={low ? '#f43f5e' : '#ffc933'} strokeDasharray={c} strokeDashoffset={c * (1 - frac)}
           style={{ transition: 'stroke-dashoffset .2s linear, stroke .3s' }} />
       </svg>
       <span className={`absolute inset-0 grid place-items-center text-2xl font-black tabular-nums ${low ? 'text-rose-400' : ''}`}>
@@ -205,8 +205,8 @@ export function TimerRing({ remainingMs, totalMs, size = 84 }: { remainingMs: nu
 }
 
 export const OPTION_STYLES = [
-  { shape: '▲', cls: 'bg-rose-600 text-white', sel: 'ring-4 ring-white scale-[1.02]' },
-  { shape: '◆', cls: 'bg-blue-600 text-white', sel: 'ring-4 ring-white scale-[1.02]' },
-  { shape: '●', cls: 'bg-amber-400 text-slate-950', sel: 'ring-4 ring-white scale-[1.02]' },
-  { shape: '■', cls: 'bg-emerald-500 text-slate-950', sel: 'ring-4 ring-white scale-[1.02]' },
+  { shape: '▲', cls: 'opt opt-0', sel: 'opt-sel' },
+  { shape: '◆', cls: 'opt opt-1', sel: 'opt-sel' },
+  { shape: '●', cls: 'opt opt-2', sel: 'opt-sel' },
+  { shape: '■', cls: 'opt opt-3', sel: 'opt-sel' },
 ]

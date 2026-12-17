@@ -1,3 +1,4 @@
+import { copyText } from '../../lib/clipboard'
 import { useFirstQuestionSound, useLeaderboardSound } from '../../lib/sound'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
@@ -45,6 +46,19 @@ export default function GameControl() {
     },
   })
 
+  // Safety net: resync if the end-of-question event was missed, and when the tab wakes up.
+  const latest = useRef({ s, offset })
+  latest.current = { s, offset }
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const { s: cur, offset: o } = latest.current
+      if (document.visibilityState === 'visible' && cur?.status === 'QUESTION_ACTIVE' && cur.deadlineMs && Date.now() + o > cur.deadlineMs + 1500) void load()
+    }, 1500)
+    const wake = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', wake)
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', wake) }
+  }, [load])
+
   const sound = useLeaderboardSound(s?.status === 'QUESTION_COMPLETED')
   useFirstQuestionSound(s?.status === 'QUESTION_ACTIVE' && s.position === 0 ? s.startedAtMs : undefined, offset)
   const remainingRaw = useCountdown(s?.status === 'QUESTION_ACTIVE' ? s.deadlineMs : undefined, offset)
@@ -63,7 +77,8 @@ export default function GameControl() {
   const joinUrl = `${location.origin}/j/${s.joinCode}`
   const q = s.question
   const copy = async () => {
-    try { await navigator.clipboard.writeText(joinUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1500) } catch { /* clipboard blocked */ }
+    if (await copyText(joinUrl)) { setCopied(true); window.setTimeout(() => setCopied(false), 1500) }
+    else window.prompt('Copy this link:', joinUrl) // last resort: let the host copy it by hand
   }
 
   return (
@@ -117,13 +132,15 @@ export default function GameControl() {
             <h2 className="mb-4 text-2xl font-bold">{q.text}</h2>
             <ul className="mb-5 grid gap-3 sm:grid-cols-2">
               {q.options.map((o, i) => (
-                <li key={i} className={`flex items-center gap-3 rounded-xl px-4 py-3 font-semibold ${OPTION_STYLES[i].cls} ${i === q.correctIndex ? 'ring-4 ring-emerald-300' : 'opacity-70'}`}>
-                  <span aria-hidden>{OPTION_STYLES[i].shape}</span><span>{o}</span>{i === q.correctIndex && <span className="ml-auto">✓</span>}
+                <li key={i} className={`flex items-center gap-3 rounded-xl px-4 py-3 font-semibold ${OPTION_STYLES[i].cls} ${s.status === 'QUESTION_COMPLETED' ? (i === q.correctIndex ? 'ring-4 ring-white' : 'opacity-50') : ''}`}>
+                  <span aria-hidden>{OPTION_STYLES[i].shape}</span><span>{o}</span>{s.status === 'QUESTION_COMPLETED' && i === q.correctIndex && <span className="ml-auto">✓</span>}
                 </li>
               ))}
             </ul>
             {s.status === 'QUESTION_ACTIVE' ? (
               <>
+                {s.startedAtMs && s.startedAtMs > Date.now() + offset
+                  ? <p className="mb-2 text-brand2">🎬 Players are watching the “Get ready” intro…</p> : null}
                 <TimerBar remainingMs={remaining} totalMs={s.timerSeconds * 1000} />
                 <p className="mt-3 text-lg">Answered: <b>{s.answered ?? 0}</b> / {s.connectedCount} connected ({s.players.length} joined)</p>
               </>
@@ -157,7 +174,7 @@ export default function GameControl() {
                   <div className="mb-1 flex justify-center"><Avatar name={r.name} size={idx === 0 ? 56 : 44} /></div>
                   <p className="truncate font-bold">{r.name}</p>
                   <p className="text-sm text-slate-300">{r.score} pts</p>
-                  <div className={`mt-2 flex ${h} items-start justify-center rounded-t-2xl bg-gradient-to-b from-brand to-[#3b2fa0] pt-3 text-3xl font-black`}>{r.rank}</div>
+                  <div className={`mt-2 flex ${h} items-start justify-center rounded-t-2xl bg-gradient-to-b from-brand to-[#7a1d4f] pt-3 text-3xl font-black`}>{r.rank}</div>
                 </div>
               )
             })}

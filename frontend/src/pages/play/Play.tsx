@@ -32,10 +32,14 @@ export default function Play() {
   const myName = useRef('')
   const saved = useRef(false)
   const joinSeq = useRef(0)
+  const evtSeq = useRef(0)   // bumped on every live event
+  const latest = useRef<{ st: PlayerState | null; offset: number }>({ st: null, offset: 0 })
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (retry = 1): Promise<void> => {
     try {
+      const seq = evtSeq.current
       const s = await playerApi<PlayerState>('/api/play/state', code)
+      if (seq !== evtSeq.current && retry > 0) return load(retry - 1) // a newer event arrived meanwhile: fetch again
       setOffset(s.serverNowMs - Date.now())
       myName.current = s.you.name
       setSt(s); setFatal('')
@@ -54,6 +58,7 @@ export default function Play() {
   }, [nav, location.pathname])
 
   const onEvent = useCallback((e: GameEvent) => {
+    evtSeq.current++
     if (e.type === 'PLAYER_JOINED') {
       const name = String(e.name ?? '')
       if (name && name !== myName.current) {
@@ -114,6 +119,22 @@ export default function Play() {
   const remainingRaw = useCountdown(st?.phase === 'QUESTION' || st?.phase === 'ANSWERED' ? st.deadlineMs : undefined, offset)
   const remaining = st ? Math.min(remainingRaw, st.timerSeconds * 1000) : remainingRaw
 
+  latest.current = { st, offset }
+  // Safety net for flaky mobile connections: if an event was missed, resync instead of waiting for a manual reload.
+  useEffect(() => {
+    const needsSync = () => {
+      const { st: s, offset: o } = latest.current
+      if (!s) return false
+      if ((s.phase === 'QUESTION' || s.phase === 'ANSWERED') && s.deadlineMs && Date.now() + o > s.deadlineMs + 1200) return true
+      if (s.phase === 'REVEAL' && (!s.top || s.top.length === 0 || !s.me)) return true
+      return false
+    }
+    const id = window.setInterval(() => { if (document.visibilityState === 'visible' && needsSync()) void load() }, 1500)
+    const wake = () => { if (document.visibilityState === 'visible') void load() }
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake)
+    return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake) }
+  }, [load])
+
   // Save this player's result once the game is over (kept only in this browser).
   useEffect(() => {
     if (st?.phase !== 'FINISHED' || !st.me || saved.current) return
@@ -131,12 +152,13 @@ export default function Play() {
     setSubmitting(true); setError('')
     try {
       await playerApi('/api/play/answer', code, { method: 'POST', body: JSON.stringify({ questionId: st.question.id, optionIndex: selected }) })
-      setSt((p) => (p ? { ...p, phase: 'ANSWERED', yourOption: selected } : p))
+      setSt((p) => (p && p.phase === 'QUESTION' && p.question?.id === st.question?.id ? { ...p, phase: 'ANSWERED', yourOption: selected } : p))
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not submit'
-      if (e instanceof ApiError && e.code === 'ALREADY_ANSWERED') setSt((p) => (p ? { ...p, phase: 'ANSWERED' } : p))
+      if (e instanceof ApiError && e.code === 'ALREADY_ANSWERED') setSt((p) => (p && p.phase === 'QUESTION' ? { ...p, phase: 'ANSWERED' } : p))
       else setError(msg)
-      if (e instanceof ApiError && e.code === 'QUESTION_CLOSED') void load()
+      // Closed question, or a network failure where the answer may still have been saved: ask the server what really happened.
+      if (!(e instanceof ApiError) || e.code === 'QUESTION_CLOSED' || e.code === 'ALREADY_ANSWERED' || e.status >= 500) void load()
     } finally { setSubmitting(false) }
   }
 
@@ -203,10 +225,10 @@ export default function Play() {
                 return (
                   <button key={i} disabled={st.phase === 'ANSWERED' || remaining <= 0} onClick={() => setSelected(i)} aria-pressed={chosen}
                     style={{ ['--i' as string]: i }}
-                    className={`rise flex min-h-16 items-center gap-3 rounded-2xl px-4 py-4 text-left text-lg font-bold shadow-lg transition duration-150 ${OPTION_STYLES[i].cls} ${
-                      chosen ? OPTION_STYLES[i].sel : st.phase === 'ANSWERED' || selected !== null ? 'opacity-50' : 'active:scale-[.98]'
+                    className={`rise flex min-h-16 items-center gap-3 rounded-2xl px-4 py-4 text-left text-lg font-extrabold transition duration-150 ${OPTION_STYLES[i].cls} ${
+                      chosen ? OPTION_STYLES[i].sel : st.phase === 'ANSWERED' || selected !== null ? 'opacity-55 saturate-75' : ''
                     }`}>
-                    <span aria-hidden className="text-2xl">{OPTION_STYLES[i].shape}</span><span>{o}</span>
+                    <span aria-hidden className="opt-badge">{OPTION_STYLES[i].shape}</span><span className="relative">{o}</span>
                   </button>
                 )
               })}
